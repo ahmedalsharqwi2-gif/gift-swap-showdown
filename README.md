@@ -5,13 +5,15 @@ Live holiday gift swaps with playful bluffing: wrap a gift with a cheeky hint, u
 **Play it:** https://gift-swap-showdown.netlify.app
 Built for [Netlify Unwrapped](https://www.netlify.com/unwrapped/), Track 1 (gifting and holiday games), using **Netlify Server**.
 
+![Demo: solo game against bots](docs/demo.gif)
+
 ![Lobby with two bots](docs/lobby.png)
 ![Results with confetti](docs/results.png)
 ![On a phone](docs/mobile.png)
 
 ## How to play
 
-1. **Wrap.** Pick a gift from the catalog and write a hint. Lying is encouraged: nobody knows which parcel is yours.
+1. **Wrap.** Pick a gift from the catalog and write a hint. Bluff all you like: nobody knows which parcel is yours, and everyone reads the hints before choosing.
 2. **Unwrap.** On your turn, open a mystery parcel. Everyone sees the gift and the hint.
 3. **Steal.** Or take an opened gift from someone. They get a turn right away. A gift is locked after 2 steals.
 4. **Joy.** Each gift hides a joy score from 0 to 10. When the last gift is open, the most joy wins.
@@ -20,6 +22,11 @@ Built for [Netlify Unwrapped](https://www.netlify.com/unwrapped/), Track 1 (gift
 
 ## Extras
 
+- Bots have names and styles (Greedy Gus steals the best gift, Nice Nora almost never steals, Chaos Cass does whatever), shown in the lobby.
+- Every wrapped parcel shows its hint before anyone opens it, so bluffing matters.
+- The ending is a ceremony: scores reveal one by one, lowest first, the list re-sorts live, then the winner and a "Most Misleading Hint" award.
+- A live Netlify Server chip shows WebSocket latency, rooms live and your room's players.
+- A 45 second turn timer keeps rooms moving: if someone dozes off, a parcel is opened for them.
 - Sound effects for unwrap, steal, your turn and the win (tiny WebAudio synth, mute button top right).
 - Big banners for every unwrap and steal, a flip animation on reveal, and confetti for the winner.
 - Bots react with emoji, so a solo game still feels like a party.

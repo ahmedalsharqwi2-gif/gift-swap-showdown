@@ -106,3 +106,5 @@ footer{position:relative;z-index:2;text-align:center;color:#7f98aa;font-size:.8r
 .gift .whint{font-size:.8rem;color:#fff;font-style:italic;background:rgba(0,0,0,.28);border-radius:10px;padding:4px 8px;margin:4px 0}
 .award{background:#3a2a5e;border:2px solid #b794f6;border-radius:16px;padding:12px 16px;margin:10px 0;animation:rin .5s ease-out}.res.ghost{background:rgba(255,255,255,.1);color:#cfe0ec;animation:none;opacity:1}
 .srv{display:inline-block;background:rgba(31,138,91,.25);color:#b8f0d3;border-radius:99px;padding:4px 12px;margin-bottom:8px;font-size:.78rem}
+
+.reveal{margin:12px 0}.reveal .hv{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:6px 0;border-bottom:1px dashed rgba(255,255,255,.15);font-size:.95rem}.reveal .hv:last-child{border:0}

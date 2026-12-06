@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "description": "Realtime holiday gift-swap party game built on Netlify Server",
-  "scripts": { "test": "node test/game.test.mjs" },
+  "scripts": { "test": "node test/game.test.mjs && node test/steals.test.mjs" },
   "dependencies": { "@netlify/server": "latest" },
   "engines": { "node": ">=24" }
 }

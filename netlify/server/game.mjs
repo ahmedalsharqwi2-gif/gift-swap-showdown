@@ -216,6 +216,9 @@ export function botMove(room) {
   const wrapped = wrappedAll.some((g) => g.by !== me.id) ? wrappedAll.filter((g) => g.by !== me.id) : wrappedAll;
   const best = stealable.sort((a, b) => baseJoy(b) - baseJoy(a))[0];
   const style = me.style || 'careful';
+  // Make sure every game has drama: until someone has stolen, greedy bots always steal, and anyone does when few parcels are left.
+  const noStealsYet = room.gifts.every((g) => g.steals === 0);
+  if (noStealsYet && best && (style === 'greedy' || style === 'chaos' || wrapped.length <= 2)) return { t: 'steal', gift: best.id };
   const want = style === 'greedy' ? best && baseJoy(best) >= 5 && Math.random() < 0.95
     : style === 'nice' ? best && Math.random() < 0.1
     : style === 'chaos' ? best && Math.random() < 0.5

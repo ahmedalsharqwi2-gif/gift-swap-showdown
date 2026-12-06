@@ -195,6 +195,7 @@ function viewDone() {
   return `<h1>${fin ? `🏆 ${esc(names)} ${state.winners.length > 1 ? 'tie' : 'wins'}!` : 'Who got the joy? 🥁'}</h1>
 <p class="lead">${fin ? `Joy scores revealed. ${state.tieBreak ? 'Tie on joy, so the most stolen gift takes the crown. ' : ''}${most && most.steals ? `Most wanted gift: ${most.emoji} ${esc(most.name)} (stolen ${most.steals}×).` : ''}` : 'Opening the scores one by one, lowest first…'}</p>
 ${fin && bluff && wrapper ? `<div class="award">🎭 <b>${fooled ? 'Most Misleading Hint' : 'Boldest Bluff'}:</b> ${esc(wrapper.name)} wrapped ${bluff.emoji} ${esc(bluff.name)} with "${esc(bluff.hint)}"${fooled ? ` and it was stolen ${bluff.steals}× for just ${bluff.joy}/10 joy` : ` and it held only ${bluff.joy}/10 joy`}.</div>` : ''}
+<div class="panel reveal"><b>🎭 Hints vs reality</b>${state.gifts.map((g) => { const w = pname(g.by); return `<div class="hv"><span>${w ? w.avatar + ' ' + esc(w.name) : '?'} said <i>"${esc(g.hint)}"</i></span><span>→ it was ${g.emoji} <b>${esc(g.name)}</b></span></div>`; }).join('')}</div>
 <div class="podium">${shown.map(row).join('')}${Array.from({ length: hidden }, () => '<div class="res ghost"><span class="e">🎁</span><div class="grow"><b>???</b><br><small>score hidden</small></div><b style="font-size:1.6rem">?</b></div>').join('')}</div>
 ${fin ? `<div class="row" style="margin-top:18px"><button class="btn gold" id="share">Share result</button><button class="btn green" id="again">Play again</button><button class="btn ghost" id="leave">Leave room</button></div>` : ''}${reactBar()}`;
 }

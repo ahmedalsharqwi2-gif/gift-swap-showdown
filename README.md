@@ -7,7 +7,7 @@ Built for [Netlify Unwrapped](https://www.netlify.com/unwrapped/), Track 1 (gift
 
 ![Demo: solo game against bots](docs/demo.gif)
 
-![Lobby with two bots](docs/lobby.png)
+![Lobby with four bots](docs/lobby.png)
 ![Results with confetti](docs/results.png)
 ![On a phone](docs/mobile.png)
 
@@ -49,6 +49,8 @@ Every move goes to the server, which owns the state and broadcasts it to the roo
 **Joy is fixed at wrap time.** When a gift is wrapped, the server sets its joy (the item's base value, nudged by at most 1 point) and keeps it hidden. Nothing is random at reveal.
 
 **Bots are plain rules, not AI.** Solo mode adds 4 bots. Greedy Gus and Sneaky Sam steal the best opened gift, Nice Nora almost never steals, Chaos Cass flips a coin, Careful Cleo only steals big joy. They see only public information: the emoji and the hint, never the hidden joy. You cannot open your own parcel while others remain, so the bluff stays honest.
+
+**Idle players don't freeze the table.** A turn lasts 45 seconds. If you don't move, the server plays for you with the same rule the bots use (never your own parcel while another exists). The deadline is part of the very first state message of your turn and survives a reconnect.
 
 **If the room creator leaves** before the game starts, hosting passes to the next human. During a game, anyone who disconnects can rejoin with their saved key, and after the game any human player can press Play again, so a missing host never blocks the table. Idle rooms expire. Each gift's joy score (a base value plus a little luck) is never sent to clients until the game ends, so nobody can peek.
 

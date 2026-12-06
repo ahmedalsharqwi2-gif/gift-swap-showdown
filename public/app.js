@@ -115,7 +115,7 @@ const reactBar = () => `<div class="react" aria-label="Reactions">${REACTS.map((
 
 function viewHome() {
   return `<h1>🎁 Gift Swap <span>Showdown</span></h1>
-<p class="lead">The office holiday swap, live. Everyone wraps a gift and writes a hint (bluffing is half the fun). Playing alone? Hit the gold button: two friendly bots join you. Take turns unwrapping or stealing. When the last gift opens, the hidden joy score decides who really won.</p>
+<p class="lead">The office holiday swap, live. Everyone wraps a gift and writes a hint (bluffing is half the fun). Playing alone? Hit the gold button: four friendly bots join you. Take turns unwrapping or stealing. When the last gift opens, the hidden joy score decides who really won.</p>
 <div class="panel">
   <label for="nm">Your name</label><input id="nm" type="text" maxlength="14" value="${esc(ui.name)}" placeholder="e.g. Sam" autocomplete="off">
   <label>Pick your holiday buddy</label>

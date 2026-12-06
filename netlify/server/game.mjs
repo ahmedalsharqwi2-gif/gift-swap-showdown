@@ -250,3 +250,14 @@ export function viewFor(room, pid, online) {
     tieBreak: done ? !!room.tieBreak : undefined,
   };
 }
+
+// Move for a player who ran out of time. Same filter as the bots: never your own parcel if another exists.
+export function autoMove(room, pid) {
+  if (room.phase !== 'play' || room.current !== pid) return null;
+  const wrappedAll = room.gifts.filter((g) => !g.opened);
+  const others = wrappedAll.filter((g) => g.by !== pid);
+  const pool = others.length ? others : wrappedAll;
+  if (pool.length) return { t: 'unwrap', gift: pool[rand(pool.length)].id };
+  const best = room.gifts.filter((g) => canSteal(room, pid, g)).sort((a, b) => baseJoy(b) - baseJoy(a))[0];
+  return best ? { t: 'steal', gift: best.id } : null;
+}

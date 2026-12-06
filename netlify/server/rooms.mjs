@@ -6,7 +6,8 @@ const conns = new Map();           // socket -> { code, pid }
 const online = new Map();          // code -> Set(pid)
 const timers = new Map();          // code -> bot timer
 const MAX_ROOMS = 200;
-const TURN_MS = 45000;
+const TURN_MS = Number(process.env.GSS_TURN_MS) || 45000;
+const BOT_MS = Number(process.env.GSS_BOT_MS) || 1400;
 const IDLE_MS = 3 * 60 * 60 * 1000;
 
 const send = (s, o) => { try { s.send(JSON.stringify(o)); } catch { /* socket gone */ } };
@@ -14,7 +15,18 @@ const onlineSet = (code) => online.get(code) || new Set();
 
 export function stats() { return { rooms: rooms.size, sockets: conns.size }; }
 
+// Decide (and remember) the human turn deadline BEFORE state goes out, so the first broadcast carries it.
+// The deadline survives reconnects: a new broadcast for the same turn keeps the same end time.
+function planTurn(room) {
+  if (room.phase !== 'play') { room.turnEnds = null; room.turnKey = null; return; }
+  const who = room.players.find((p) => p.id === room.current);
+  if (!who || who.bot) { room.turnEnds = null; room.turnKey = null; return; }
+  const key = `${room.round}:${room.current}:${room.gifts.filter((g) => g.opened).length}:${room.gifts.reduce((n, g) => n + g.steals, 0)}`;
+  if (room.turnKey !== key || !room.turnEnds) { room.turnKey = key; room.turnEnds = Date.now() + TURN_MS; }
+}
+
 function broadcast(room) {
+  planTurn(room);
   for (const [s, c] of conns) {
     if (c.code !== room.code) continue;
     send(s, { t: 'state', state: G.viewFor(room, c.pid, onlineSet(room.code)) });
@@ -30,18 +42,17 @@ function scheduleBot(room) {
     // A human is up. If they doze off for 45s, the table moves on without them.
     const who = room.players.find((p) => p.id === room.current);
     if (!who || who.bot) return;
-    const turnId = room.current, round = room.round;
-    room.turnEnds = Date.now() + TURN_MS;
+    const turnId = room.current, round = room.round, key = room.turnKey;
     timers.set(room.code, setTimeout(() => {
       try {
-        if (room.phase !== 'play' || room.current !== turnId || room.round !== round) return;
-        const wrapped = room.gifts.filter((g) => !g.opened);
-        if (!wrapped.length) return;
-        G.unwrap(room, turnId, wrapped[Math.floor(Math.random() * wrapped.length)].id);
-        room.log.push(`${who.name} dozed off, so a parcel was opened for them.`);
+        if (room.phase !== 'play' || room.current !== turnId || room.round !== round || room.turnKey !== key) return;
+        const mv2 = G.autoMove(room, turnId);
+        if (!mv2) return;
+        (mv2.t === 'steal' ? G.steal : G.unwrap)(room, turnId, mv2.gift);
+        room.log.push(`${who.name} dozed off, so the table moved on for them.`);
         broadcast(room);
-      } catch (e) { /* stale */ }
-    }, TURN_MS));
+      } catch (e) { console.error('auto-move failed', e?.message); }
+    }, Math.max(0, (room.turnEnds || Date.now() + TURN_MS) - Date.now())));
     return;
   }
   room.turnEnds = null;
@@ -58,7 +69,7 @@ function scheduleBot(room) {
         setTimeout(() => { for (const [s, cc] of conns) if (cc.code === room.code) send(s, { t: 'react', e, name: bot?.name, id: botId }); }, 500);
       }
     } catch (e) { /* ignore a stale bot move */ }
-  }, 1400 + Math.random() * 900));
+  }, BOT_MS + Math.random() * (BOT_MS * 0.6)));
 }
 
 function sweep() {

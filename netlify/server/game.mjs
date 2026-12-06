@@ -16,9 +16,21 @@ export const CATALOG = [
   { id: 'gift_card', emoji: '💳', name: 'Coffee Gift Card', joy: 8 },
   { id: 'robot', emoji: '🤖', name: 'Dancing Robot', joy: 9 },
   { id: 'coal', emoji: '🪨', name: 'Lump of Coal', joy: 0 },
+  { id: 'fish', emoji: '🐟', name: 'Singing Fish', joy: 7 },
+  { id: 'casserole', emoji: '🥘', name: 'Suspicious Casserole', joy: 1 },
+  { id: 'spatula', emoji: '🍳', name: 'Left-Handed Spatula', joy: 3 },
+  { id: 'dino', emoji: '🦖', name: 'Inflatable Dino Suit', joy: 8 },
 ];
 export const AVATARS = ['🦌', '🎅', '⛄', '🧝', '🐧', '🦊', '🐻', '🦉'];
-export const BOT_NAMES = ['Cinnamon', 'Tinsel', 'Frost', 'Nutmeg', 'Jingle'];
+// Bots have a visible style so the table feels like real people.
+export const BOTS = [
+  { name: 'Greedy Gus', style: 'greedy', tag: 'steals the best gift, always' },
+  { name: 'Nice Nora', style: 'nice', tag: 'almost never steals' },
+  { name: 'Chaos Cass', style: 'chaos', tag: 'does whatever' },
+  { name: 'Careful Cleo', style: 'careful', tag: 'only steals big joy' },
+  { name: 'Sneaky Sam', style: 'greedy', tag: 'steals when it hurts most' },
+];
+export const BOT_NAMES = BOTS.map((b) => b.name);
 export const BOT_HINTS = [
   'Definitely not socks.', 'Smells like a good time.', 'My grandma loved this one.',
   'Trust me, you want it.', 'Shakes a little.', 'Worth every penny.', 'Handle with care!',
@@ -71,8 +83,10 @@ const byId = (room, id) => room.players.find((p) => p.id === id);
 export function addBot(room, who) {
   if (who !== room.host) throw new Error('Only the host can add bots.');
   const used = new Set(room.players.map((p) => p.name));
-  const name = BOT_NAMES.find((n) => !used.has(n)) || 'Bot';
-  return addPlayer(room, name, null, true);
+  const persona = BOTS.find((b) => !used.has(b.name)) || { name: 'Bot', style: 'careful', tag: 'plays it safe' };
+  const p = addPlayer(room, persona.name, null, true);
+  p.style = persona.style; p.tag = persona.tag;
+  return p;
 }
 
 export function start(room, who) {
@@ -82,11 +96,14 @@ export function start(room, who) {
   room.phase = 'wrap';
   for (const p of room.players) { p.wrapped = false; p.giftId = null; }
   room.gifts = [];
-  log(room, 'Everyone wrap a gift. Hints are allowed to lie.');
+  log(room, 'Everyone wrap a gift. Hints may bluff.');
   touch(room);
+  // Bots wrap distinct gifts with distinct hints, so the table never looks copy-pasted.
+  const items = CATALOG.map((c) => c.id), hints = BOT_HINTS.slice();
   for (const p of room.players.filter((x) => x.bot)) {
-    const item = CATALOG[rand(CATALOG.length)].id;
-    wrap(room, p.id, item, BOT_HINTS[rand(BOT_HINTS.length)]);
+    const item = items.splice(rand(items.length), 1)[0];
+    const hint = hints.length ? hints.splice(rand(hints.length), 1)[0] : BOT_HINTS[rand(BOT_HINTS.length)];
+    wrap(room, p.id, item, hint);
   }
 }
 
@@ -196,7 +213,12 @@ export function botMove(room) {
   const stealable = room.gifts.filter((g) => canSteal(room, me.id, g));
   const wrapped = room.gifts.filter((g) => !g.opened);
   const best = stealable.sort((a, b) => baseJoy(b) - baseJoy(a))[0];
-  if (best && (baseJoy(best) >= 7 && Math.random() < 0.7 || !wrapped.length)) return { t: 'steal', gift: best.id };
+  const style = me.style || 'careful';
+  const want = style === 'greedy' ? best && baseJoy(best) >= 5 && Math.random() < 0.95
+    : style === 'nice' ? best && Math.random() < 0.1
+    : style === 'chaos' ? best && Math.random() < 0.5
+    : best && baseJoy(best) >= 7 && Math.random() < 0.7;
+  if (best && (want || !wrapped.length)) return { t: 'steal', gift: (style === 'chaos' ? stealable[rand(stealable.length)] : best).id };
   if (wrapped.length) return { t: 'unwrap', gift: wrapped[rand(wrapped.length)].id };
   if (best) return { t: 'steal', gift: best.id };
   return null;
@@ -210,15 +232,16 @@ export function viewFor(room, pid, online) {
     code: room.code, phase: room.phase, host: room.host, current: room.current, round: room.round,
     you: pid, log: room.log.slice(-8),
     players: room.players.map((p) => ({
-      id: p.id, name: p.name, avatar: p.avatar, bot: p.bot, wrapped: p.wrapped,
+      id: p.id, name: p.name, avatar: p.avatar, bot: p.bot, tag: p.tag, wrapped: p.wrapped,
       online: p.bot || online.has(p.id),
     })),
     gifts: room.gifts.map((g) => g.opened || done ? {
       id: g.id, opened: true, emoji: g.emoji, name: g.name, hint: g.hint, owner: g.owner,
       steals: g.steals, locked: g.steals >= MAX_STEALS, canSteal: room.phase === 'play' && canSteal(room, pid, g),
       ...(done ? { joy: g.joy, by: g.by } : {}),
-    } : { id: g.id, opened: false }),
+    } : { id: g.id, opened: false, hint: g.hint }),
     winners: done ? room.winners : undefined,
+    turnEnds: room.phase === 'play' ? room.turnEnds || null : null,
     tieBreak: done ? !!room.tieBreak : undefined,
   };
 }

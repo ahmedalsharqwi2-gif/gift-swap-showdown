@@ -6,6 +6,7 @@ const conns = new Map();           // socket -> { code, pid }
 const online = new Map();          // code -> Set(pid)
 const timers = new Map();          // code -> bot timer
 const MAX_ROOMS = 200;
+const TURN_MS = 45000;
 const IDLE_MS = 3 * 60 * 60 * 1000;
 
 const send = (s, o) => { try { s.send(JSON.stringify(o)); } catch { /* socket gone */ } };
@@ -25,7 +26,25 @@ function scheduleBot(room) {
   clearTimeout(timers.get(room.code));
   if (room.phase !== 'play') return;
   const mv = G.botMove(room);
-  if (!mv) return;
+  if (!mv) {
+    // A human is up. If they doze off for 45s, the table moves on without them.
+    const who = room.players.find((p) => p.id === room.current);
+    if (!who || who.bot) return;
+    const turnId = room.current, round = room.round;
+    room.turnEnds = Date.now() + TURN_MS;
+    timers.set(room.code, setTimeout(() => {
+      try {
+        if (room.phase !== 'play' || room.current !== turnId || room.round !== round) return;
+        const wrapped = room.gifts.filter((g) => !g.opened);
+        if (!wrapped.length) return;
+        G.unwrap(room, turnId, wrapped[Math.floor(Math.random() * wrapped.length)].id);
+        room.log.push(`${who.name} dozed off, so a parcel was opened for them.`);
+        broadcast(room);
+      } catch (e) { /* stale */ }
+    }, TURN_MS));
+    return;
+  }
+  room.turnEnds = null;
   timers.set(room.code, setTimeout(() => {
     try {
       const m = G.botMove(room);

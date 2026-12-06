@@ -30,8 +30,14 @@ function scheduleBot(room) {
     try {
       const m = G.botMove(room);
       if (!m) return;
-      (m.t === 'steal' ? G.steal : G.unwrap)(room, room.current, m.gift);
+      const botId = room.current, bot = room.players.find((x) => x.id === botId);
+      (m.t === 'steal' ? G.steal : G.unwrap)(room, botId, m.gift);
       broadcast(room);
+      // Bots join the banter: a quick emoji reaction to the whole table.
+      if (Math.random() < 0.55) {
+        const e = m.t === 'steal' ? ['😂', '🔥', '🥶'][Math.floor(Math.random() * 3)] : ['🎉', '😱', '❤️'][Math.floor(Math.random() * 3)];
+        setTimeout(() => { for (const [s, cc] of conns) if (cc.code === room.code) send(s, { t: 'react', e, name: bot?.name, id: botId }); }, 500);
+      }
     } catch (e) { /* ignore a stale bot move */ }
   }, 1400 + Math.random() * 900));
 }

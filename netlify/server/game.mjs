@@ -158,11 +158,13 @@ function finish(room) {
   room.phase = 'done'; room.current = null;
   const scores = room.players.map((p) => {
     const g = holderGift(room, p.id);
-    return { id: p.id, joy: g ? g.joy : 0 };
-  }).sort((a, b) => b.joy - a.joy);
+    return { id: p.id, joy: g ? g.joy : 0, steals: g ? g.steals : 0 };
+  }).sort((a, b) => b.joy - a.joy || b.steals - a.steals);
   room.winner = scores[0].id;
-  const top = scores[0].joy;
-  room.winners = scores.filter((s) => s.joy === top).map((s) => s.id);
+  // Tie on joy? The gift that was fought over the most wins the tie-break.
+  const top = scores[0];
+  room.winners = scores.filter((s) => s.joy === top.joy && s.steals === top.steals).map((s) => s.id);
+  room.tieBreak = scores.filter((s) => s.joy === top.joy).length > 1;
   log(room, 'All gifts are open. Time to see who got the joy.');
 }
 
@@ -217,5 +219,6 @@ export function viewFor(room, pid, online) {
       ...(done ? { joy: g.joy, by: g.by } : {}),
     } : { id: g.id, opened: false }),
     winners: done ? room.winners : undefined,
+    tieBreak: done ? !!room.tieBreak : undefined,
   };
 }

@@ -29,14 +29,61 @@ function connect() {
   ws.onmessage = (ev) => {
     const m = JSON.parse(ev.data);
     if (m.t === 'joined') { if (window.__solo) { window.__solo = false; send({ t: 'addBot' }); send({ t: 'addBot' }); } sess = { code: m.code, key: m.key, pid: m.pid }; localStorage.setItem('gss', JSON.stringify(sess)); history.replaceState(null, '', `?room=${m.code}`); }
-    else if (m.t === 'state') { state = m.state; render(); }
+    else if (m.t === 'state') { state = m.state; narrate(); render(); }
     else if (m.t === 'error') { toast(m.msg); if (/No room|expired/.test(m.msg)) { sess = null; state = null; localStorage.removeItem('gss'); render(); } }
-    else if (m.t === 'react') floatEmoji(m.e, m.name);
+    else if (m.t === 'react') { floatEmoji(m.e, m.name); sfx.react(); }
   };
   ws.onclose = () => { connected = false; setTimeout(connect, Math.min(4000, 400 * ++retry)); render(); };
 }
 function send(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); else { pending = o; } }
 setInterval(() => { if (ws && ws.readyState === 1) send({ t: 'ping' }); }, 25000);
+
+
+// ---- Sound (tiny WebAudio synth, no files) ----
+let muted = localStorage.getItem('gss-mute') === '1', actx;
+function tone(freq, dur = 0.12, type = 'sine', vol = 0.08, when = 0) {
+  if (muted) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const t = actx.currentTime + when, o = actx.createOscillator(), g = actx.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + dur);
+  } catch (e) { /* audio blocked */ }
+}
+const sfx = {
+  unwrap: () => { tone(520, .1, 'triangle'); tone(780, .16, 'triangle', .08, .09); },
+  steal: () => { tone(300, .12, 'sawtooth', .06); tone(200, .2, 'sawtooth', .06, .1); },
+  turn: () => { tone(660, .09, 'sine', .07); },
+  win: () => [523, 659, 784, 1046].forEach((f, i) => tone(f, .25, 'triangle', .09, i * .14)),
+  react: () => tone(900, .06, 'sine', .05),
+};
+function banner(html, kind = '') {
+  const b = document.getElementById('banner'); if (!b) return;
+  b.className = 'show ' + kind; b.innerHTML = html;
+  clearTimeout(banner.t); banner.t = setTimeout(() => { b.className = ''; }, 2300);
+}
+function confetti(n = 70) {
+  const fx = document.getElementById('fx'); const cols = ['#f2b84b', '#d6383a', '#1f8a5b', '#fff', '#5bc0eb'];
+  for (let i = 0; i < n; i++) {
+    const d = document.createElement('i'); d.className = 'conf';
+    d.style.left = Math.random() * 100 + '%'; d.style.background = cols[i % cols.length];
+    d.style.animationDelay = Math.random() * 0.6 + 's'; d.style.setProperty('--dx', (Math.random() * 200 - 100) + 'px');
+    fx.append(d); setTimeout(() => d.remove(), 3600);
+  }
+}
+let seenLog = null, seenOpen = new Set(), lastPhase = null, lastCurrent = null;
+function narrate() {
+  if (!state) { seenLog = null; return; }
+  const last = state.log[state.log.length - 1] || '';
+  if (seenLog !== null && last !== seenLog) {
+    if (/STOLE/.test(last)) { banner(`🥷 ${esc(last.replace('!', ''))}!`, 'steal'); sfx.steal(); }
+    else if (/unwrapped/.test(last)) { banner(`🎁 ${esc(last.split(' Hint')[0])}`, 'open'); sfx.unwrap(); }
+  }
+  seenLog = last;
+  if (state.phase === 'done' && lastPhase !== 'done') { confetti(); sfx.win(); }
+  if (state.phase === 'play' && state.current === state.you && lastCurrent !== state.you) { sfx.turn(); if ('vibrate' in navigator) navigator.vibrate?.(60); }
+  lastPhase = state.phase; lastCurrent = state.current;
+}
 
 function floatEmoji(e, name) {
   const d = document.createElement('div'); d.className = 'float';
@@ -64,6 +111,7 @@ function viewHome() {
     <input id="jc" type="text" maxlength="4" value="${esc(ui.joinCode)}" placeholder="CODE" style="width:110px;text-transform:uppercase;text-align:center;letter-spacing:.2em" aria-label="Room code">
     <button class="btn" id="join">Join</button>
   </div>
+  <p class="live" id="live" aria-live="polite"></p>
   ${connected ? '' : '<p class="lead">Connecting to the server…</p>'}
 </div>
 <div class="panel"><b>How it works</b><div class="how">
@@ -100,7 +148,8 @@ function giftCard(g) {
   const mineTurn = state.current === state.you && state.phase === 'play';
   if (!g.opened) return `<div class="gift wrapped"><div class="bow">🎀</div><div>${mineTurn ? '<button class="btn green" data-unwrap="' + g.id + '">Unwrap</button>' : '<small>mystery</small>'}</div></div>`;
   const o = pname(g.owner);
-  return `<div class="gift open ${g.locked ? 'locked' : ''}">${g.locked ? '<span class="tag">🔒 locked</span>' : g.steals ? `<span class="tag">stolen ${g.steals}×</span>` : ''}
+  const fresh = !seenOpen.has(g.id); seenOpen.add(g.id);
+  return `<div class="gift open ${g.locked ? 'locked' : ''} ${fresh ? 'fresh' : ''}">${g.locked ? '<span class="tag">🔒 locked</span>' : g.steals ? `<span class="tag">stolen ${g.steals}×</span>` : ''}
    <div class="e">${g.emoji}</div><div><b>${esc(g.name)}</b><span class="hint">"${esc(g.hint)}"</span></div>
    <div>${o ? `<span class="own">${o.avatar} ${esc(o.name)}</span>` : ''}</div>
    ${mineTurn && g.canSteal ? `<button class="btn" data-steal="${g.id}">Steal!</button>` : ''}</div>`;
@@ -120,9 +169,9 @@ function viewDone() {
   const names = state.winners.map((id) => pname(id)?.name).join(' & ');
   const most = state.gifts.slice().sort((a, b) => b.steals - a.steals)[0];
   return `<h1>🏆 ${esc(names)} ${state.winners.length > 1 ? 'tie' : 'wins'}!</h1>
-<p class="lead">Joy scores revealed. ${most && most.steals ? `Most wanted gift: ${most.emoji} ${esc(most.name)} (stolen ${most.steals}×).` : ''}</p>
-<div class="podium">${rows.map(({ p, g }) => { const w = pname(g?.by); return `<div class="res ${state.winners.includes(p.id) ? 'win' : ''}"><span class="e">${g?.emoji ?? '🫥'}</span><div class="grow"><b>${p.avatar} ${esc(p.name)}</b> got ${esc(g?.name ?? 'nothing')}<br><small>wrapped by ${w ? esc(w.name) : '?'} · hint: "${esc(g?.hint ?? '')}"</small><div class="meter"><i style="width:${(g?.joy ?? 0) * 10}%"></i></div></div><b style="font-size:1.6rem">${g?.joy ?? 0}/10</b></div>`; }).join('')}</div>
-<div class="row" style="margin-top:18px">${isHost() ? '<button class="btn green" id="again">Play again</button>' : '<span class="lead">Host can start another round.</span>'}<button class="btn ghost" id="leave">Leave room</button></div>${reactBar()}`;
+<p class="lead">Joy scores revealed. ${state.tieBreak ? 'Tie on joy, so the most stolen gift takes the crown. ' : ''}${most && most.steals ? `Most wanted gift: ${most.emoji} ${esc(most.name)} (stolen ${most.steals}×).` : ''}</p>
+<div class="podium">${rows.map(({ p, g }) => { const w = pname(g?.by); const k = rows.indexOf(rows.find((r) => r.p === p)); return `<div class="res ${state.winners.includes(p.id) ? 'win' : ''}" style="animation-delay:${(rows.length - 1 - k) * 0.45}s"><span class="e">${g?.emoji ?? '🫥'}</span><div class="grow"><b>${p.avatar} ${esc(p.name)}</b> got ${esc(g?.name ?? 'nothing')}<br><small>wrapped by ${w ? esc(w.name) : '?'} · hint: "${esc(g?.hint ?? '')}"</small><div class="meter"><i style="width:${(g?.joy ?? 0) * 10}%"></i></div></div><b style="font-size:1.6rem">${g?.joy ?? 0}/10</b></div>`; }).join('')}</div>
+<div class="row" style="margin-top:18px"><button class="btn gold" id="share">Share result</button>${isHost() ? '<button class="btn green" id="again">Play again</button>' : '<span class="lead">Host can start another round.</span>'}<button class="btn ghost" id="leave">Leave room</button></div>${reactBar()}`;
 }
 
 function render() {
@@ -132,6 +181,8 @@ function render() {
   if (keep.jc !== undefined) ui.joinCode = keep.jc;
   if (keep.hint !== undefined) ui.hint = keep.hint;
   $app.innerHTML = !state ? viewHome() : state.phase === 'lobby' ? viewLobby() : state.phase === 'wrap' ? viewWrap() : state.phase === 'play' ? viewPlay() : viewDone();
+  const mb = document.getElementById('mute'); if (mb) mb.textContent = muted ? '🔇' : '🔊';
+  if (!state) liveStats();
   if (active) document.getElementById(active)?.focus();
 }
 
@@ -146,6 +197,13 @@ $app.addEventListener('click', (ev) => {
     if (t.id === 'create' || t.id === 'solo') { window.__solo = t.id === 'solo'; send({ t: 'create', name: ui.name, avatar: ui.avatar }); }
     else { if (ui.joinCode.length !== 4) return toast('Room codes have 4 letters.'); send({ t: 'join', code: ui.joinCode, name: ui.name, avatar: ui.avatar }); }
   }
+  else if (t.id === 'share') {
+    const w = state.winners.map((id) => pname(id)?.name).join(' & ');
+    const top = state.gifts.find((g) => state.winners.includes(g.owner));
+    const txt = `${w} won our Gift Swap Showdown with ${top ? top.emoji + ' ' + top.name : 'the best gift'} (${top?.joy ?? '?'}/10 joy)! Play: ${location.origin}`;
+    if (navigator.share) navigator.share({ text: txt }).catch(() => {}); else navigator.clipboard?.writeText(txt).then(() => toast('Result copied!'), () => toast(txt));
+  }
+  else if (t.id === 'mute') { muted = !muted; localStorage.setItem('gss-mute', muted ? '1' : '0'); t.textContent = muted ? '🔇' : '🔊'; }
   else if (t.id === 'bot') send({ t: 'addBot' });
   else if (t.id === 'start') send({ t: 'start' });
   else if (t.id === 'copy') { navigator.clipboard?.writeText(d.link).then(() => toast('Link copied!'), () => toast(d.link)); }
@@ -160,3 +218,9 @@ $app.addEventListener('click', (ev) => {
 $app.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && ev.target.id === 'nm') document.getElementById('create')?.click(); });
 
 render(); connect();
+
+let statsAt = 0;
+async function liveStats() {
+  if (Date.now() - statsAt < 8000) return; statsAt = Date.now();
+  try { const r = await (await fetch('/api/health')).json(); const el = document.getElementById('live'); if (el) el.textContent = r.rooms ? `${r.rooms} room${r.rooms === 1 ? '' : 's'} swapping gifts right now` : 'No rooms yet. Start the first one!'; } catch (e) { /* offline */ }
+}

@@ -73,3 +73,31 @@ footer{position:relative;z-index:2;text-align:center;color:#7f98aa;font-size:.8r
 .snow{position:fixed;inset:0;pointer-events:none;z-index:1;background-image:radial-gradient(circle,#fff 1.2px,transparent 1.6px),radial-gradient(circle,#fff 1px,transparent 1.4px);background-size:120px 120px,70px 70px;animation:snow 14s linear infinite;opacity:.35}
 @keyframes snow{to{background-position:30px 600px,-20px 420px}}
 @media (prefers-reduced-motion:reduce){.snow,.pl.turn,.float{animation:none}}
+
+.mute{position:fixed;top:10px;right:10px;z-index:8;background:rgba(255,255,255,.12);border:0;border-radius:99px;width:42px;height:42px;font-size:1.2rem;cursor:pointer;color:#fff}
+.live{color:#9fd8b8;font-size:.9rem;margin:10px 0 0;min-height:1.2em}
+#banner{position:fixed;left:50%;top:70px;transform:translate(-50%,-30px);z-index:9;max-width:92vw;background:#fff;color:#1b2a35;font-weight:800;font-size:clamp(1rem,3.6vw,1.4rem);padding:12px 22px;border-radius:18px;box-shadow:0 10px 30px #0006;opacity:0;pointer-events:none;transition:.28s;text-align:center}
+#banner.show{opacity:1;transform:translate(-50%,0)}
+#banner.steal{background:#d6383a;color:#fff}
+#banner.open{background:#f2b84b}
+.gift.fresh{animation:pop .6s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pop{0%{transform:rotateY(90deg) scale(.7)}60%{transform:rotateY(0) scale(1.12)}100%{transform:none}}
+.gift.wrapped:hover{transform:translateY(-3px) rotate(-1deg)}
+.gift{transition:transform .15s}
+.conf{position:absolute;top:-12px;width:9px;height:14px;border-radius:2px;animation:fall 3s ease-in forwards}
+@keyframes fall{to{transform:translate(var(--dx),105vh) rotate(720deg);opacity:.9}}
+.res{opacity:0;animation:rin .5s ease-out forwards}
+@keyframes rin{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+.res.win{box-shadow:0 0 0 4px var(--gold),0 0 40px rgba(242,184,75,.5)}
+@media (max-width:560px){
+  #app{padding:16px 12px 70px}
+  .table{grid-template-columns:repeat(2,1fr)}
+  .picker{grid-template-columns:repeat(2,1fr)}
+  .btn{padding:14px 18px;font-size:1rem}
+  .row .btn{flex:1 1 auto}
+  .code{font-size:2rem}
+  .res{flex-wrap:wrap}
+  .pl{padding:6px 10px}
+}
+@media (prefers-reduced-motion:reduce){.gift.fresh,.res,.conf{animation:none;opacity:1}}
+@media (max-width:560px){#banner{top:auto;bottom:84px;transform:translate(-50%,20px)}#banner.show{transform:translate(-50%,0)}}

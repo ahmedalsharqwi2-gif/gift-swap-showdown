@@ -6,6 +6,8 @@ Live holiday gift swaps with playful bluffing: wrap a gift with a cheeky hint, u
 Built for [Netlify Unwrapped](https://www.netlify.com/unwrapped/), Track 1 (gifting and holiday games), using **Netlify Server**.
 
 ![Lobby with two bots](docs/lobby.png)
+![Results with confetti](docs/results.png)
+![On a phone](docs/mobile.png)
 
 ## How to play
 
@@ -15,6 +17,16 @@ Built for [Netlify Unwrapped](https://www.netlify.com/unwrapped/), Track 1 (gift
 4. **Joy.** Each gift hides a joy score from 0 to 10. When the last gift is open, the most joy wins.
 
 **Playing alone?** Press the gold **Play solo vs bots** button. Two bots (marked with a robot icon in the player list) join you. Bots fill empty seats in any room, 3 to 8 players total. Friends join with the 4-letter room code or the invite link.
+
+## Extras
+
+- Sound effects for unwrap, steal, your turn and the win (tiny WebAudio synth, mute button top right).
+- Big banners for every unwrap and steal, a flip animation on reveal, and confetti for the winner.
+- Bots react with emoji, so a solo game still feels like a party.
+- Tie on joy? The most stolen gift wins the tie-break.
+- "Share result" button (native share sheet on phones, copy on desktop).
+- The home page shows how many rooms are live right now, read from the server.
+- Works on phones: 2-column table, large buttons, vibration on your turn.
 
 ## How it uses Netlify Server
 

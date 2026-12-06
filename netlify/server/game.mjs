@@ -187,7 +187,7 @@ function finish(room) {
 }
 
 export function again(room, who) {
-  if (who !== room.host) throw new Error('Only the host can restart.');
+  const wp = byId(room, who); if (!wp || wp.bot) throw new Error('Only players can restart.');
   if (room.phase !== 'done') throw new Error('Game is not over.');
   room.phase = 'lobby'; room.gifts = []; room.order = []; room.current = null;
   room.winner = null; room.winners = []; room.round += 1; room.log = [];

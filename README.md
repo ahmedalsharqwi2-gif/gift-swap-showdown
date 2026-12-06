@@ -50,7 +50,7 @@ Every move goes to the server, which owns the state and broadcasts it to the roo
 
 **Bots are plain rules, not AI.** Solo mode adds 4 bots. Greedy Gus and Sneaky Sam steal the best opened gift, Nice Nora almost never steals, Chaos Cass flips a coin, Careful Cleo only steals big joy. They see only public information: the emoji and the hint, never the hidden joy. You cannot open your own parcel while others remain, so the bluff stays honest.
 
-**If the room creator leaves** before the game starts, hosting passes to the next human. During a game, players who disconnect can rejoin with their saved key. Idle rooms expire. Each gift's joy score (a base value plus a little luck) is never sent to clients until the game ends, so nobody can peek.
+**If the room creator leaves** before the game starts, hosting passes to the next human. During a game, anyone who disconnects can rejoin with their saved key, and after the game any human player can press Play again, so a missing host never blocks the table. Idle rooms expire. Each gift's joy score (a base value plus a little luck) is never sent to clients until the game ends, so nobody can peek.
 
 No accounts, no database, no data kept after the game.
 

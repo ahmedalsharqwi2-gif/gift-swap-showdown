@@ -30,9 +30,9 @@ function connect() {
   ws.onmessage = (ev) => {
     const m = JSON.parse(ev.data);
     if (m.t === 'pong') { rtt = Math.round(performance.now() - pingAt); chip(); return; }
-    if (m.t === 'joined') { if (window.__solo) { window.__solo = false; send({ t: 'addBot' }); send({ t: 'addBot' }); send({ t: 'start' }); } sess = { code: m.code, key: m.key, pid: m.pid }; localStorage.setItem('gss', JSON.stringify(sess)); history.replaceState(null, '', `?room=${m.code}`); }
+    if (m.t === 'joined') { if (window.__solo) { window.__solo = false; for (let i = 0; i < 4; i++) send({ t: 'addBot' }); send({ t: 'start' }); } sess = { code: m.code, key: m.key, pid: m.pid }; localStorage.setItem('gss', JSON.stringify(sess)); history.replaceState(null, '', `?room=${m.code}`); }
     else if (m.t === 'state') { state = m.state; narrate(); render(); }
-    else if (m.t === 'error') { toast(m.msg); if (/No room|expired/.test(m.msg)) { sess = null; state = null; localStorage.removeItem('gss'); render(); } }
+    else if (m.t === 'error') { if (!/No room|expired|Join a room first/.test(m.msg)) toast(m.msg); if (/No room|expired/.test(m.msg)) { sess = null; state = null; localStorage.removeItem('gss'); render(); } }
     else if (m.t === 'react') { floatEmoji(m.e, m.name); sfx.react(); }
   };
   ws.onclose = () => { connected = false; setTimeout(connect, Math.min(4000, 400 * ++retry)); render(); };
@@ -90,7 +90,7 @@ function narrate() {
   if (!state) { seenLog = null; return; }
   const last = state.log[state.log.length - 1] || '';
   if (seenLog !== null && last !== seenLog) {
-    if (/STOLE/.test(last)) { banner(`🥷 ${esc(last.replace('!', ''))}!`, 'steal'); sfx.steal(); }
+    if (/STOLE/.test(last)) { banner(`🥷 ${esc(last.replace(/\s*It is locked now\.!?$/, ' (locked)').replace(/[.!]+$/, ''))}!`, 'steal'); sfx.steal(); }
     else if (/unwrapped/.test(last)) { banner(`🎁 ${esc(last.split(' Hint')[0])}`, 'open'); sfx.unwrap(); }
   }
   seenLog = last;
@@ -162,7 +162,7 @@ ${done ? `<div class="panel"><div class="status">Wrapped. Waiting for the others
 
 function giftCard(g) {
   const mineTurn = state.current === state.you && state.phase === 'play';
-  if (!g.opened) return `<div class="gift wrapped"><div class="bow">🎀</div><div class="whint">"${esc(g.hint || '')}"</div><div>${mineTurn ? '<button class="btn green" data-unwrap="' + g.id + '">Unwrap</button>' : '<small>mystery</small>'}</div></div>`;
+  if (!g.opened) return `<div class="gift wrapped"><div class="bow">🎀</div><div class="whint">"${esc(g.hint || '')}"</div><div>${g.mine && state.gifts.some((x) => !x.opened && !x.mine) ? '<small>your parcel (hands off)</small>' : mineTurn ? '<button class="btn green" data-unwrap="' + g.id + '">Unwrap</button>' : '<small>mystery</small>'}</div></div>`;
   const o = pname(g.owner);
   const fresh = !seenOpen.has(g.id); seenOpen.add(g.id);
   return `<div class="gift open ${g.locked ? 'locked' : ''} ${fresh ? 'fresh' : ''}">${g.locked ? '<span class="tag">🔒 locked</span>' : g.steals ? `<span class="tag">stolen ${g.steals}×</span>` : ''}
@@ -187,13 +187,14 @@ function viewDone() {
   const names = state.winners.map((id) => pname(id)?.name).join(' & ');
   const most = state.gifts.slice().sort((a, b) => b.steals - a.steals)[0];
   const fooled = state.gifts.filter((g) => g.joy <= 4 && g.steals > 0).sort((a, b) => b.steals - a.steals || a.joy - b.joy)[0];
-  const wrapper = fooled && pname(fooled.by);
+  const bluff = fooled || state.gifts.slice().sort((a, b) => a.joy - b.joy)[0];
+  const wrapper = bluff && pname(bluff.by);
   const newest = all[all.length - n];
-  const row = ({ p, g }) => { const w = pname(g?.by); return `<div class="res ${!fin && newest && newest.p === p ? 'new' : ''} ${fin && state.winners.includes(p.id) ? 'win' : ''}"><span class="e">${g?.emoji ?? '🫥'}</span><div class="grow"><b>${p.avatar} ${esc(p.name)}</b> got ${esc(g?.name ?? 'nothing')}<br><small>wrapped by ${w ? esc(w.name) : '?'} · hint: "${esc(g?.hint ?? '')}"</small><div class="meter"><i style="width:${(g?.joy ?? 0) * 10}%"></i></div></div><b style="font-size:1.6rem">${g?.joy ?? 0}/10</b></div>`; };
+  const row = ({ p, g }) => { const w = pname(g?.by); return `<div class="res ${!fin && newest && newest.p === p ? 'new' : ''} ${fin && state.winners.includes(p.id) ? 'win' : ''}"><span class="e">${g?.emoji ?? '🫥'}</span><div class="grow"><b>${p.avatar} ${esc(p.name)}</b> got ${esc(g?.name ?? 'nothing')}<br><small>wrapped by ${w ? esc(w.name) : '?'} · hint: "${esc(g?.hint ?? '')}"${g?.joke ? ' · ' + esc(g.joke) : ''}</small><div class="meter"><i style="width:${(g?.joy ?? 0) * 10}%"></i></div></div><b style="font-size:1.6rem">${g?.joy ?? 0}/10</b></div>`; };
   const hidden = all.length - n;
   return `<h1>${fin ? `🏆 ${esc(names)} ${state.winners.length > 1 ? 'tie' : 'wins'}!` : 'Who got the joy? 🥁'}</h1>
 <p class="lead">${fin ? `Joy scores revealed. ${state.tieBreak ? 'Tie on joy, so the most stolen gift takes the crown. ' : ''}${most && most.steals ? `Most wanted gift: ${most.emoji} ${esc(most.name)} (stolen ${most.steals}×).` : ''}` : 'Opening the scores one by one, lowest first…'}</p>
-${fin && fooled && wrapper ? `<div class="award">🎭 <b>Most Misleading Hint:</b> ${esc(wrapper.name)} wrapped ${fooled.emoji} ${esc(fooled.name)} with "${esc(fooled.hint)}" and it was stolen ${fooled.steals}× for just ${fooled.joy}/10 joy.</div>` : ''}
+${fin && bluff && wrapper ? `<div class="award">🎭 <b>${fooled ? 'Most Misleading Hint' : 'Boldest Bluff'}:</b> ${esc(wrapper.name)} wrapped ${bluff.emoji} ${esc(bluff.name)} with "${esc(bluff.hint)}"${fooled ? ` and it was stolen ${bluff.steals}× for just ${bluff.joy}/10 joy` : ` and it held only ${bluff.joy}/10 joy`}.</div>` : ''}
 <div class="podium">${shown.map(row).join('')}${Array.from({ length: hidden }, () => '<div class="res ghost"><span class="e">🎁</span><div class="grow"><b>???</b><br><small>score hidden</small></div><b style="font-size:1.6rem">?</b></div>').join('')}</div>
 ${fin ? `<div class="row" style="margin-top:18px"><button class="btn gold" id="share">Share result</button>${isHost() ? '<button class="btn green" id="again">Play again</button>' : '<span class="lead">Host can start another round.</span>'}<button class="btn ghost" id="leave">Leave room</button></div>` : ''}${reactBar()}`;
 }

@@ -1,25 +1,25 @@
 // Pure game logic for Gift Swap Showdown. No I/O here, so it can be tested alone.
 export const CATALOG = [
-  { id: 'sweater', emoji: '🧶', name: 'Itchy Reindeer Sweater', joy: 3 },
-  { id: 'cocoa', emoji: '☕', name: 'Cocoa Bomb Box', joy: 8 },
-  { id: 'fruitcake', emoji: '🍰', name: 'Ancient Fruitcake', joy: 1 },
-  { id: 'console', emoji: '🎮', name: 'Mini Game Console', joy: 10 },
-  { id: 'socks', emoji: '🧦', name: 'Fuzzy Socks', joy: 6 },
-  { id: 'candle', emoji: '🕯️', name: 'Pine Candle', joy: 5 },
-  { id: 'globe', emoji: '🔮', name: 'Snow Globe', joy: 7 },
-  { id: 'kazoo', emoji: '🎺', name: 'Loud Kazoo', joy: 2 },
-  { id: 'cookies', emoji: '🍪', name: 'Cookie Tin', joy: 9 },
-  { id: 'scarf', emoji: '🧣', name: 'Cozy Scarf', joy: 6 },
-  { id: 'puzzle', emoji: '🧩', name: '1000-Piece Puzzle', joy: 4 },
-  { id: 'lights', emoji: '💡', name: 'Tangled Lights', joy: 2 },
-  { id: 'book', emoji: '📚', name: 'Mystery Novel', joy: 6 },
-  { id: 'gift_card', emoji: '💳', name: 'Coffee Gift Card', joy: 8 },
-  { id: 'robot', emoji: '🤖', name: 'Dancing Robot', joy: 9 },
-  { id: 'coal', emoji: '🪨', name: 'Lump of Coal', joy: 0 },
-  { id: 'fish', emoji: '🐟', name: 'Singing Fish', joy: 7 },
-  { id: 'casserole', emoji: '🥘', name: 'Suspicious Casserole', joy: 1 },
-  { id: 'spatula', emoji: '🍳', name: 'Left-Handed Spatula', joy: 3 },
-  { id: 'dino', emoji: '🦖', name: 'Inflatable Dino Suit', joy: 8 },
+  { id: 'sweater', emoji: '🧶', name: 'Itchy Reindeer Sweater', joy: 3, joke: 'Itches in three languages.' },
+  { id: 'cocoa', emoji: '☕', name: 'Cocoa Bomb Box', joy: 8, joke: 'Arrived warm. Left a legend.' },
+  { id: 'fruitcake', emoji: '🍰', name: 'Ancient Fruitcake', joy: 1, joke: 'Older than the intern.' },
+  { id: 'console', emoji: '🎮', name: 'Mini Game Console', joy: 10, joke: 'Productivity ends here.' },
+  { id: 'socks', emoji: '🧦', name: 'Fuzzy Socks', joy: 6, joke: 'Warm toes, zero regrets.' },
+  { id: 'candle', emoji: '🕯️', name: 'Pine Candle', joy: 5, joke: 'Smells like a forest that tried.' },
+  { id: 'globe', emoji: '🔮', name: 'Snow Globe', joy: 7, joke: 'Shake it. Feel something.' },
+  { id: 'kazoo', emoji: '🎺', name: 'Loud Kazoo', joy: 2, joke: 'Banned from two offices.' },
+  { id: 'cookies', emoji: '🍪', name: 'Cookie Tin', joy: 9, joke: 'Gone in 4 minutes.' },
+  { id: 'scarf', emoji: '🧣', name: 'Cozy Scarf', joy: 6, joke: 'Cozy beyond reason.' },
+  { id: 'puzzle', emoji: '🧩', name: '1000-Piece Puzzle', joy: 4, joke: 'One piece is missing. Always.' },
+  { id: 'lights', emoji: '💡', name: 'Tangled Lights', joy: 2, joke: 'Untangled by no one.' },
+  { id: 'book', emoji: '📚', name: 'Mystery Novel', joy: 6, joke: 'Chapter 1 was enough.' },
+  { id: 'gift_card', emoji: '💳', name: 'Coffee Gift Card', joy: 8, joke: 'Fuels the whole team.' },
+  { id: 'robot', emoji: '🤖', name: 'Dancing Robot', joy: 9, joke: 'Dances better than you.' },
+  { id: 'coal', emoji: '🪨', name: 'Lump of Coal', joy: 0, joke: 'Honest, at least.' },
+  { id: 'fish', emoji: '🐟', name: 'Singing Fish', joy: 7, joke: 'Sings off key. Loves it.' },
+  { id: 'casserole', emoji: '🥘', name: 'Suspicious Casserole', joy: 1, joke: 'Nobody asked what is in it.' },
+  { id: 'spatula', emoji: '🍳', name: 'Left-Handed Spatula', joy: 3, joke: 'Only works in one hand.' },
+  { id: 'dino', emoji: '🦖', name: 'Inflatable Dino Suit', joy: 8, joke: 'The party starts when it inflates.' },
 ];
 export const AVATARS = ['🦌', '🎅', '⛄', '🧝', '🐧', '🦊', '🐻', '🦉'];
 // Bots have a visible style so the table feels like real people.
@@ -148,6 +148,7 @@ export function unwrap(room, pid, giftId) {
   if (room.current !== pid) throw new Error('Not your turn.');
   const g = room.gifts.find((x) => x.id === giftId);
   if (!g || g.opened) throw new Error('Pick a wrapped gift.');
+  if (g.by === pid && room.gifts.some((x) => !x.opened && x.by !== pid)) throw new Error('That one is yours. Pick another parcel.');
   g.opened = true; g.owner = pid;
   for (const x of room.gifts) x.stolenFrom = null;
   log(room, `${byId(room, pid).name} unwrapped ${g.emoji} ${g.name}. Hint said: "${g.hint}"`);
@@ -211,7 +212,8 @@ export function botMove(room) {
   const me = byId(room, room.current);
   if (!me || !me.bot) return null;
   const stealable = room.gifts.filter((g) => canSteal(room, me.id, g));
-  const wrapped = room.gifts.filter((g) => !g.opened);
+  const wrappedAll = room.gifts.filter((g) => !g.opened);
+  const wrapped = wrappedAll.some((g) => g.by !== me.id) ? wrappedAll.filter((g) => g.by !== me.id) : wrappedAll;
   const best = stealable.sort((a, b) => baseJoy(b) - baseJoy(a))[0];
   const style = me.style || 'careful';
   const want = style === 'greedy' ? best && baseJoy(best) >= 5 && Math.random() < 0.95
@@ -238,8 +240,8 @@ export function viewFor(room, pid, online) {
     gifts: room.gifts.map((g) => g.opened || done ? {
       id: g.id, opened: true, emoji: g.emoji, name: g.name, hint: g.hint, owner: g.owner,
       steals: g.steals, locked: g.steals >= MAX_STEALS, canSteal: room.phase === 'play' && canSteal(room, pid, g),
-      ...(done ? { joy: g.joy, by: g.by } : {}),
-    } : { id: g.id, opened: false, hint: g.hint }),
+      ...(done ? { joy: g.joy, by: g.by, joke: CATALOG.find((c) => c.id === g.item)?.joke } : {}),
+    } : { id: g.id, opened: false, hint: g.hint, mine: g.by === pid }),
     winners: done ? room.winners : undefined,
     turnEnds: room.phase === 'play' ? room.turnEnds || null : null,
     tieBreak: done ? !!room.tieBreak : undefined,

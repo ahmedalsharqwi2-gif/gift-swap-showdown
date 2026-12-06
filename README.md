@@ -44,7 +44,13 @@ Netlify Server runs a long-lived process, so game rooms can live in memory and t
 - `netlify/server/game.mjs` is the pure game engine (phases, turns, steals, scoring, bot moves). It has no network code, so it is easy to test.
 - `public/` is a plain HTML, CSS and JS client. No framework, no build step.
 
-Every move goes to the server, which owns the state and broadcasts it to the room. Each gift's joy score (a base value plus a little luck) is never sent to clients until the game ends, so nobody can peek.
+Every move goes to the server, which owns the state and broadcasts it to the room.
+
+**Joy is fixed at wrap time.** When a gift is wrapped, the server sets its joy (the item's base value, nudged by at most 1 point) and keeps it hidden. Nothing is random at reveal.
+
+**Bots are plain rules, not AI.** Solo mode adds 4 bots. Greedy Gus and Sneaky Sam steal the best opened gift, Nice Nora almost never steals, Chaos Cass flips a coin, Careful Cleo only steals big joy. They see only public information: the emoji and the hint, never the hidden joy. You cannot open your own parcel while others remain, so the bluff stays honest.
+
+**If the room creator leaves** before the game starts, hosting passes to the next human. During a game, players who disconnect can rejoin with their saved key. Idle rooms expire. Each gift's joy score (a base value plus a little luck) is never sent to clients until the game ends, so nobody can peek.
 
 No accounts, no database, no data kept after the game.
 

@@ -30,9 +30,9 @@ function connect() {
   ws.onmessage = (ev) => {
     const m = JSON.parse(ev.data);
     if (m.t === 'pong') { rtt = Math.round(performance.now() - pingAt); chip(); return; }
-    if (m.t === 'joined') { if (window.__solo) { window.__solo = false; for (let i = 0; i < 4; i++) send({ t: 'addBot' }); send({ t: 'start' }); } sess = { code: m.code, key: m.key, pid: m.pid }; localStorage.setItem('gss', JSON.stringify(sess)); history.replaceState(null, '', `?room=${m.code}`); }
+    if (m.t === 'joined') { ui.roomEnded = false; if (window.__solo) { window.__solo = false; for (let i = 0; i < 4; i++) send({ t: 'addBot' }); send({ t: 'start' }); } sess = { code: m.code, key: m.key, pid: m.pid }; localStorage.setItem('gss', JSON.stringify(sess)); history.replaceState(null, '', `?room=${m.code}`); }
     else if (m.t === 'state') { state = m.state; narrate(); render(); }
-    else if (m.t === 'error') { if (!/No room|expired|Join a room first/.test(m.msg)) toast(m.msg); if (/No room|expired/.test(m.msg)) { sess = null; state = null; localStorage.removeItem('gss'); render(); } }
+    else if (m.t === 'error') { if (!/No room|expired|Join a room first/.test(m.msg)) toast(m.msg); if (/No room|expired/.test(m.msg)) { sess = null; state = null; localStorage.removeItem('gss'); ui.roomEnded = true; toast('That room has ended. Start a new one or join another.'); render(); } }
     else if (m.t === 'react') { floatEmoji(m.e, m.name); sfx.react(); }
   };
   ws.onclose = () => { connected = false; setTimeout(connect, Math.min(4000, 400 * ++retry)); render(); };
@@ -116,6 +116,7 @@ const reactBar = () => `<div class="react" aria-label="Reactions">${REACTS.map((
 function viewHome() {
   return `<h1>🎁 Gift Swap <span>Showdown</span></h1>
 <p class="lead">The office holiday swap, live. Everyone wraps a gift and writes a hint (bluffing is half the fun). Playing alone? Hit the gold button: four friendly bots join you. Take turns unwrapping or stealing. When the last gift opens, the hidden joy score decides who really won.</p>
+${ui.roomEnded ? '<p class="ended">That room has ended (the server may have restarted). Your session was cleared, so start a new room below.</p>' : ''}
 <div class="panel">
   <label for="nm">Your name</label><input id="nm" type="text" maxlength="14" value="${esc(ui.name)}" placeholder="e.g. Sam" autocomplete="off">
   <label>Pick your holiday buddy</label>
@@ -253,9 +254,8 @@ $app.addEventListener('click', (ev) => {
 });
 $app.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && ev.target.id === 'nm') document.getElementById('create')?.click(); });
 
-render(); connect();
-
 let statsAt = 0;
+render(); connect();
 async function liveStats() {
   if (Date.now() - statsAt < 8000) return; statsAt = Date.now();
   try { const r = await (await fetch('/api/health')).json(); const el = document.getElementById('live'); if (el) el.textContent = r.rooms ? `${r.rooms} room${r.rooms === 1 ? '' : 's'} swapping gifts right now` : 'No rooms yet. Start the first one!'; } catch (e) { /* offline */ }

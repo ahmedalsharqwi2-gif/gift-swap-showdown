@@ -60,6 +60,8 @@ export function createRoom(code, hostName, avatar) {
   return { room, player: host };
 }
 
+const pickAvatar = (room) => { const free = AVATARS.filter((a) => !room.players.some((p) => p.avatar === a)); const pool = free.length ? free : AVATARS; return pool[rand(pool.length)]; };
+
 export function addPlayer(room, name, avatar, bot) {
   if (room.phase !== 'lobby') throw new Error('Game already started.');
   if (room.players.length >= MAX_PLAYERS) throw new Error('Room is full (8 players).');
@@ -68,7 +70,7 @@ export function addPlayer(room, name, avatar, bot) {
   while (room.players.some((p) => p.name === nm)) nm = `${base} ${k++}`;
   const p = {
     id: uid(), key: uid() + uid(), name: nm,
-    avatar: AVATARS.includes(avatar) ? avatar : AVATARS[rand(AVATARS.length)],
+    avatar: AVATARS.includes(avatar) ? avatar : pickAvatar(room),
     bot: !!bot, giftId: null, wrapped: false,
   };
   room.players.push(p);

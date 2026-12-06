@@ -1,0 +1,74 @@
+:root{--bg:#0c1f2e;--bg2:#143247;--card:#f7f1e3;--ink:#1b2a35;--red:#d6383a;--green:#1f8a5b;--gold:#f2b84b;--muted:#8fa7b8;--radius:18px}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{font-family:ui-rounded,"Segoe UI",system-ui,sans-serif;color:#f4f7fa;background:radial-gradient(1200px 700px at 20% -10%,#1e4a66 0,transparent 60%),linear-gradient(180deg,var(--bg2),var(--bg));min-height:100vh;overflow-x:hidden}
+#app{max-width:980px;margin:0 auto;padding:24px 16px 80px;position:relative;z-index:2}
+h1{font-size:clamp(2rem,6vw,3.4rem);margin:.2em 0;letter-spacing:-.02em}
+h1 span{color:var(--gold)}
+h2{margin:.2em 0 .5em}
+.lead{color:#cfe0ec;max-width:34em;line-height:1.5}
+.panel{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:var(--radius);padding:20px;margin:16px 0;backdrop-filter:blur(6px)}
+input,button{font:inherit}
+input[type=text]{width:100%;padding:12px 14px;border-radius:12px;border:2px solid transparent;background:#fff;color:var(--ink);font-size:1rem}
+input:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+label{display:block;font-size:.85rem;color:#b9cddc;margin:12px 0 6px}
+.btn{background:var(--red);color:#fff;border:0;border-radius:14px;padding:12px 20px;font-weight:700;cursor:pointer;box-shadow:0 4px 0 #8f2224;transition:transform .08s}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #8f2224}
+.btn.green{background:var(--green);box-shadow:0 4px 0 #115c3b}
+.btn.ghost{background:transparent;border:2px solid rgba(255,255,255,.35);box-shadow:none;color:#fff}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.grow{flex:1;min-width:140px}
+.avatars{display:flex;gap:8px;flex-wrap:wrap}
+.avatars button{font-size:1.7rem;background:rgba(255,255,255,.1);border:2px solid transparent;border-radius:14px;padding:6px 10px;cursor:pointer}
+.avatars button[aria-pressed=true]{border-color:var(--gold);background:rgba(242,184,75,.2)}
+.code{font-size:2.6rem;font-weight:900;letter-spacing:.25em;color:var(--gold);font-family:ui-monospace,monospace}
+.players{display:flex;gap:10px;flex-wrap:wrap}
+.pl{background:rgba(255,255,255,.09);border-radius:14px;padding:8px 12px;display:flex;align-items:center;gap:8px;border:2px solid transparent}
+.pl.turn{border-color:var(--gold);background:rgba(242,184,75,.18);animation:pulse 1.4s infinite}
+.pl.off{opacity:.45}
+.pl .av{font-size:1.5rem}
+.pl small{color:#b9cddc;display:block}
+@keyframes pulse{50%{box-shadow:0 0 0 6px rgba(242,184,75,.25)}}
+.picker{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.pick{background:var(--card);color:var(--ink);border:3px solid transparent;border-radius:14px;padding:12px 8px;text-align:center;cursor:pointer;font-weight:600}
+.pick .e{font-size:2.2rem;display:block}
+.pick[aria-pressed=true]{border-color:var(--red);transform:translateY(-3px)}
+.table{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.gift{border-radius:16px;padding:14px 10px 12px;text-align:center;min-height:170px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;position:relative}
+.gift.wrapped{background:repeating-linear-gradient(45deg,#c92a2d 0 14px,#b32326 14px 28px);box-shadow:inset 0 0 0 4px rgba(255,255,255,.18)}
+.gift.wrapped .bow{font-size:2.8rem}
+.gift.open{background:var(--card);color:var(--ink)}
+.gift.open .e{font-size:2.6rem}
+.gift.open b{display:block;font-size:.95rem}
+.gift.open .hint{font-size:.8rem;color:#52626e;font-style:italic}
+.gift .own{font-size:.8rem;background:#1b2a35;color:#fff;border-radius:99px;padding:2px 10px}
+.gift.locked{outline:3px solid var(--green)}
+.gift .tag{position:absolute;top:-8px;right:-6px;background:var(--green);color:#fff;font-size:.7rem;border-radius:99px;padding:2px 8px;font-weight:700}
+.gift .btn{padding:7px 14px;font-size:.85rem}
+.status{font-size:1.2rem;font-weight:700;margin:6px 0}
+.log{font-size:.9rem;color:#cfe0ec;line-height:1.55;max-height:11em;overflow:auto}
+.log div{padding:2px 0;border-bottom:1px dashed rgba(255,255,255,.08)}
+.react{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.react button{font-size:1.4rem;background:rgba(255,255,255,.1);border:0;border-radius:12px;padding:6px 12px;cursor:pointer}
+.react button:active{transform:scale(1.2)}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:5;overflow:hidden}
+.float{position:absolute;bottom:-40px;font-size:2.2rem;animation:up 2.6s ease-out forwards;text-align:center}
+.float small{display:block;font-size:.7rem;color:#fff;text-shadow:0 1px 3px #000}
+@keyframes up{to{transform:translateY(-85vh) rotate(12deg);opacity:0}}
+#toast{position:fixed;left:50%;bottom:50px;transform:translate(-50%,20px);background:#fff;color:#8f1d20;padding:10px 18px;border-radius:99px;font-weight:700;opacity:0;transition:.25s;z-index:9}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+.podium{display:flex;flex-direction:column;gap:10px}
+.res{display:flex;gap:14px;align-items:center;background:var(--card);color:var(--ink);border-radius:16px;padding:12px 16px}
+.res.win{outline:4px solid var(--gold);transform:scale(1.02)}
+.res .e{font-size:2.4rem}
+.res .meter{height:10px;background:#d7d2c2;border-radius:9px;overflow:hidden;margin-top:6px}
+.res .meter i{display:block;height:100%;background:linear-gradient(90deg,var(--green),var(--gold))}
+.res small{color:#52626e}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:10px}
+.how div{background:rgba(255,255,255,.06);border-radius:14px;padding:12px}
+.how b{color:var(--gold)}
+footer{position:relative;z-index:2;text-align:center;color:#7f98aa;font-size:.8rem;padding:30px 12px}
+.snow{position:fixed;inset:0;pointer-events:none;z-index:1;background-image:radial-gradient(circle,#fff 1.2px,transparent 1.6px),radial-gradient(circle,#fff 1px,transparent 1.4px);background-size:120px 120px,70px 70px;animation:snow 14s linear infinite;opacity:.35}
+@keyframes snow{to{background-position:30px 600px,-20px 420px}}
+@media (prefers-reduced-motion:reduce){.snow,.pl.turn,.float{animation:none}}

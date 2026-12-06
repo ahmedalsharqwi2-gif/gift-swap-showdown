@@ -1,0 +1,221 @@
+// Pure game logic for Gift Swap Showdown. No I/O here, so it can be tested alone.
+export const CATALOG = [
+  { id: 'sweater', emoji: '🧶', name: 'Itchy Reindeer Sweater', joy: 3 },
+  { id: 'cocoa', emoji: '☕', name: 'Cocoa Bomb Box', joy: 8 },
+  { id: 'fruitcake', emoji: '🍰', name: 'Ancient Fruitcake', joy: 1 },
+  { id: 'console', emoji: '🎮', name: 'Mini Game Console', joy: 10 },
+  { id: 'socks', emoji: '🧦', name: 'Fuzzy Socks', joy: 6 },
+  { id: 'candle', emoji: '🕯️', name: 'Pine Candle', joy: 5 },
+  { id: 'globe', emoji: '🔮', name: 'Snow Globe', joy: 7 },
+  { id: 'kazoo', emoji: '🎺', name: 'Loud Kazoo', joy: 2 },
+  { id: 'cookies', emoji: '🍪', name: 'Cookie Tin', joy: 9 },
+  { id: 'scarf', emoji: '🧣', name: 'Cozy Scarf', joy: 6 },
+  { id: 'puzzle', emoji: '🧩', name: '1000-Piece Puzzle', joy: 4 },
+  { id: 'lights', emoji: '💡', name: 'Tangled Lights', joy: 2 },
+  { id: 'book', emoji: '📚', name: 'Mystery Novel', joy: 6 },
+  { id: 'gift_card', emoji: '💳', name: 'Coffee Gift Card', joy: 8 },
+  { id: 'robot', emoji: '🤖', name: 'Dancing Robot', joy: 9 },
+  { id: 'coal', emoji: '🪨', name: 'Lump of Coal', joy: 0 },
+];
+export const AVATARS = ['🦌', '🎅', '⛄', '🧝', '🐧', '🦊', '🐻', '🦉'];
+export const BOT_NAMES = ['Cinnamon', 'Tinsel', 'Frost', 'Nutmeg', 'Jingle'];
+export const BOT_HINTS = [
+  'Definitely not socks.', 'Smells like a good time.', 'My grandma loved this one.',
+  'Trust me, you want it.', 'Shakes a little.', 'Worth every penny.', 'Handle with care!',
+];
+export const MAX_STEALS = 2;
+export const MAX_PLAYERS = 8;
+
+const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+export const rand = (n) => Math.floor(Math.random() * n);
+export const makeCode = (exists) => {
+  for (;;) {
+    let c = '';
+    for (let i = 0; i < 4; i++) c += ALPHABET[rand(ALPHABET.length)];
+    if (!exists(c)) return c;
+  }
+};
+const uid = () => Math.random().toString(36).slice(2, 10);
+const clean = (s, n) => String(s ?? '').replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, n);
+
+export function createRoom(code, hostName, avatar) {
+  const room = {
+    code, phase: 'lobby', players: [], gifts: [], order: [], current: null,
+    log: [], createdAt: Date.now(), touched: Date.now(), round: 1,
+  };
+  const host = addPlayer(room, hostName, avatar, false);
+  room.host = host.id;
+  return { room, player: host };
+}
+
+export function addPlayer(room, name, avatar, bot) {
+  if (room.phase !== 'lobby') throw new Error('Game already started.');
+  if (room.players.length >= MAX_PLAYERS) throw new Error('Room is full (8 players).');
+  let nm = clean(name, 14) || (bot ? BOT_NAMES[rand(BOT_NAMES.length)] : 'Elf');
+  let base = nm, k = 2;
+  while (room.players.some((p) => p.name === nm)) nm = `${base} ${k++}`;
+  const p = {
+    id: uid(), key: uid() + uid(), name: nm,
+    avatar: AVATARS.includes(avatar) ? avatar : AVATARS[rand(AVATARS.length)],
+    bot: !!bot, giftId: null, wrapped: false,
+  };
+  room.players.push(p);
+  touch(room);
+  return p;
+}
+
+export const touch = (room) => { room.touched = Date.now(); };
+const log = (room, text) => { room.log.push(text); if (room.log.length > 40) room.log.shift(); };
+const byId = (room, id) => room.players.find((p) => p.id === id);
+
+export function addBot(room, who) {
+  if (who !== room.host) throw new Error('Only the host can add bots.');
+  const used = new Set(room.players.map((p) => p.name));
+  const name = BOT_NAMES.find((n) => !used.has(n)) || 'Bot';
+  return addPlayer(room, name, null, true);
+}
+
+export function start(room, who) {
+  if (who !== room.host) throw new Error('Only the host can start.');
+  if (room.phase !== 'lobby') throw new Error('Already started.');
+  if (room.players.length < 3) throw new Error('Need at least 3 players. Add a bot!');
+  room.phase = 'wrap';
+  for (const p of room.players) { p.wrapped = false; p.giftId = null; }
+  room.gifts = [];
+  log(room, 'Everyone wrap a gift. Hints are allowed to lie.');
+  touch(room);
+  for (const p of room.players.filter((x) => x.bot)) {
+    const item = CATALOG[rand(CATALOG.length)].id;
+    wrap(room, p.id, item, BOT_HINTS[rand(BOT_HINTS.length)]);
+  }
+}
+
+export function wrap(room, pid, itemId, hint) {
+  if (room.phase !== 'wrap') throw new Error('Not wrapping now.');
+  const p = byId(room, pid);
+  if (!p || p.wrapped) throw new Error('You already wrapped a gift.');
+  const item = CATALOG.find((c) => c.id === itemId);
+  if (!item) throw new Error('Pick a gift from the list.');
+  // hidden joy = the item's base value nudged by a little luck, kept in 0..10
+  const joy = Math.max(0, Math.min(10, item.joy + rand(3) - 1));
+  room.gifts.push({
+    id: uid(), item: item.id, emoji: item.emoji, name: item.name, joy,
+    hint: clean(hint, 48) || 'No hint. Brave.', by: pid, owner: null, opened: false,
+    steals: 0, stolenFrom: null,
+  });
+  p.wrapped = true;
+  touch(room);
+  if (room.players.every((x) => x.wrapped)) beginPlay(room);
+}
+
+function beginPlay(room) {
+  // shuffle gifts so wrapping order does not leak who made which parcel
+  room.gifts.sort(() => Math.random() - 0.5);
+  room.order = room.players.map((p) => p.id).sort(() => Math.random() - 0.5);
+  room.phase = 'play';
+  room.current = room.order[0];
+  log(room, `Gifts are on the table. ${byId(room, room.current).name} goes first.`);
+}
+
+const holderGift = (room, pid) => room.gifts.find((g) => g.owner === pid);
+
+function advance(room, afterSteal, victimId) {
+  if (room.gifts.every((g) => g.opened)) { finish(room); return; }
+  if (afterSteal) { room.current = victimId; return; }
+  room.current = room.order.find((id) => !holderGift(room, id)) || null;
+  if (!room.current) finish(room);
+}
+
+export function unwrap(room, pid, giftId) {
+  if (room.phase !== 'play') throw new Error('Not playing.');
+  if (room.current !== pid) throw new Error('Not your turn.');
+  const g = room.gifts.find((x) => x.id === giftId);
+  if (!g || g.opened) throw new Error('Pick a wrapped gift.');
+  g.opened = true; g.owner = pid;
+  for (const x of room.gifts) x.stolenFrom = null;
+  log(room, `${byId(room, pid).name} unwrapped ${g.emoji} ${g.name}. Hint said: "${g.hint}"`);
+  touch(room);
+  advance(room, false);
+}
+
+export function canSteal(room, pid, g) {
+  return g.opened && g.owner && g.owner !== pid && g.steals < MAX_STEALS && g.stolenFrom !== pid;
+}
+
+export function steal(room, pid, giftId) {
+  if (room.phase !== 'play') throw new Error('Not playing.');
+  if (room.current !== pid) throw new Error('Not your turn.');
+  const g = room.gifts.find((x) => x.id === giftId);
+  if (!g || !canSteal(room, pid, g)) throw new Error('You cannot steal that one.');
+  const victim = g.owner;
+  g.owner = pid; g.steals += 1; g.stolenFrom = victim;
+  log(room, `${byId(room, pid).name} STOLE ${g.emoji} ${g.name} from ${byId(room, victim).name}!` + (g.steals >= MAX_STEALS ? ' It is locked now.' : ''));
+  touch(room);
+  advance(room, true, victim);
+}
+
+function finish(room) {
+  room.phase = 'done'; room.current = null;
+  const scores = room.players.map((p) => {
+    const g = holderGift(room, p.id);
+    return { id: p.id, joy: g ? g.joy : 0 };
+  }).sort((a, b) => b.joy - a.joy);
+  room.winner = scores[0].id;
+  const top = scores[0].joy;
+  room.winners = scores.filter((s) => s.joy === top).map((s) => s.id);
+  log(room, 'All gifts are open. Time to see who got the joy.');
+}
+
+export function again(room, who) {
+  if (who !== room.host) throw new Error('Only the host can restart.');
+  if (room.phase !== 'done') throw new Error('Game is not over.');
+  room.phase = 'lobby'; room.gifts = []; room.order = []; room.current = null;
+  room.winner = null; room.winners = []; room.round += 1; room.log = [];
+  for (const p of room.players) { p.giftId = null; p.wrapped = false; }
+  touch(room);
+}
+
+export function removePlayer(room, pid) {
+  if (room.phase !== 'lobby') return false;
+  room.players = room.players.filter((p) => p.id !== pid);
+  if (room.host === pid) {
+    const h = room.players.find((p) => !p.bot);
+    if (!h) return true; // empty of humans: caller deletes room
+    room.host = h.id;
+  }
+  return !room.players.some((p) => !p.bot);
+}
+
+// ---- Bot brain: returns an action or null. Bots only use public info (emoji + base joy). ----
+export function botMove(room) {
+  if (room.phase !== 'play') return null;
+  const me = byId(room, room.current);
+  if (!me || !me.bot) return null;
+  const stealable = room.gifts.filter((g) => canSteal(room, me.id, g));
+  const wrapped = room.gifts.filter((g) => !g.opened);
+  const best = stealable.sort((a, b) => baseJoy(b) - baseJoy(a))[0];
+  if (best && (baseJoy(best) >= 7 && Math.random() < 0.7 || !wrapped.length)) return { t: 'steal', gift: best.id };
+  if (wrapped.length) return { t: 'unwrap', gift: wrapped[rand(wrapped.length)].id };
+  if (best) return { t: 'steal', gift: best.id };
+  return null;
+}
+const baseJoy = (g) => CATALOG.find((c) => c.id === g.item)?.joy ?? 0;
+
+// ---- Redacted view for clients ----
+export function viewFor(room, pid, online) {
+  const done = room.phase === 'done';
+  return {
+    code: room.code, phase: room.phase, host: room.host, current: room.current, round: room.round,
+    you: pid, log: room.log.slice(-8),
+    players: room.players.map((p) => ({
+      id: p.id, name: p.name, avatar: p.avatar, bot: p.bot, wrapped: p.wrapped,
+      online: p.bot || online.has(p.id),
+    })),
+    gifts: room.gifts.map((g) => g.opened || done ? {
+      id: g.id, opened: true, emoji: g.emoji, name: g.name, hint: g.hint, owner: g.owner,
+      steals: g.steals, locked: g.steals >= MAX_STEALS, canSteal: room.phase === 'play' && canSteal(room, pid, g),
+      ...(done ? { joy: g.joy, by: g.by } : {}),
+    } : { id: g.id, opened: false }),
+    winners: done ? room.winners : undefined,
+  };
+}

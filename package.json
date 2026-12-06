@@ -1,0 +1,10 @@
+{
+  "name": "gift-swap-showdown",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Realtime holiday gift-swap party game built on Netlify Server",
+  "scripts": { "test": "node test/game.test.mjs" },
+  "dependencies": { "@netlify/server": "latest" },
+  "engines": { "node": ">=24" }
+}

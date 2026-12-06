@@ -28,7 +28,7 @@ function connect() {
   };
   ws.onmessage = (ev) => {
     const m = JSON.parse(ev.data);
-    if (m.t === 'joined') { sess = { code: m.code, key: m.key, pid: m.pid }; localStorage.setItem('gss', JSON.stringify(sess)); history.replaceState(null, '', `?room=${m.code}`); }
+    if (m.t === 'joined') { if (window.__solo) { window.__solo = false; send({ t: 'addBot' }); send({ t: 'addBot' }); } sess = { code: m.code, key: m.key, pid: m.pid }; localStorage.setItem('gss', JSON.stringify(sess)); history.replaceState(null, '', `?room=${m.code}`); }
     else if (m.t === 'state') { state = m.state; render(); }
     else if (m.t === 'error') { toast(m.msg); if (/No room|expired/.test(m.msg)) { sess = null; state = null; localStorage.removeItem('gss'); render(); } }
     else if (m.t === 'react') floatEmoji(m.e, m.name);
@@ -52,13 +52,14 @@ const reactBar = () => `<div class="react" aria-label="Reactions">${REACTS.map((
 
 function viewHome() {
   return `<h1>🎁 Gift Swap <span>Showdown</span></h1>
-<p class="lead">The office holiday swap, live. Everyone wraps a gift and writes a hint (lying is encouraged). Take turns unwrapping or stealing. When the last gift opens, the hidden joy score decides who really won.</p>
+<p class="lead">The office holiday swap, live. Everyone wraps a gift and writes a hint (lying is encouraged). Playing alone? Hit the gold button: two friendly bots join you. Take turns unwrapping or stealing. When the last gift opens, the hidden joy score decides who really won.</p>
 <div class="panel">
   <label for="nm">Your name</label><input id="nm" type="text" maxlength="14" value="${esc(ui.name)}" placeholder="e.g. Sam" autocomplete="off">
   <label>Pick your holiday buddy</label>
   <div class="avatars">${AVATARS.map((a) => `<button aria-pressed="${ui.avatar === a}" data-av="${a}" aria-label="Avatar ${a}">${a}</button>`).join('')}</div>
   <div class="row" style="margin-top:18px">
-    <button class="btn green" id="create">Start a new room</button>
+    <button class="btn gold" id="solo">▶ Play solo vs bots</button>
+    <button class="btn green" id="create">Start a room with friends</button>
     <span style="color:#9bb3c4">or join</span>
     <input id="jc" type="text" maxlength="4" value="${esc(ui.joinCode)}" placeholder="CODE" style="width:110px;text-transform:uppercase;text-align:center;letter-spacing:.2em" aria-label="Room code">
     <button class="btn" id="join">Join</button>
@@ -66,10 +67,10 @@ function viewHome() {
   ${connected ? '' : '<p class="lead">Connecting to the server…</p>'}
 </div>
 <div class="panel"><b>How it works</b><div class="how">
-  <div><b>1. Wrap</b><br>Pick a gift from the catalog and write a hint. Nobody can see which parcel is yours.</div>
+  <div><b>1. Wrap</b><br>Pick a gift and write a hint. Lying is encouraged: nobody knows which parcel is yours.</div>
   <div><b>2. Unwrap</b><br>On your turn, open a mystery parcel for everyone to see, hint included.</div>
   <div><b>3. Steal</b><br>Or grab an opened gift from someone. They get a turn right away. A gift is locked after 2 steals.</div>
-  <div><b>4. Joy</b><br>Each gift hides a joy score from 0 to 10. Most joy wins. Solo? Add bots in the lobby.</div></div></div>`;
+  <div><b>4. Joy</b><br>Each gift hides a joy score from 0 to 10. Most joy wins. Bots (marked 🤖) fill empty seats.</div></div></div>`;
 }
 
 function viewLobby() {
@@ -138,11 +139,11 @@ $app.addEventListener('click', (ev) => {
   const t = ev.target.closest('button'); if (!t) return;
   const d = t.dataset;
   if (d.av) { ui.avatar = d.av; save(); render(); }
-  else if (t.id === 'create' || t.id === 'join') {
+  else if (t.id === 'create' || t.id === 'join' || t.id === 'solo') {
     ui.name = document.getElementById('nm').value.trim(); ui.joinCode = document.getElementById('jc').value.trim().toUpperCase();
     if (!ui.name) return toast('Type a name first.');
     save();
-    if (t.id === 'create') send({ t: 'create', name: ui.name, avatar: ui.avatar });
+    if (t.id === 'create' || t.id === 'solo') { window.__solo = t.id === 'solo'; send({ t: 'create', name: ui.name, avatar: ui.avatar }); }
     else { if (ui.joinCode.length !== 4) return toast('Room codes have 4 letters.'); send({ t: 'join', code: ui.joinCode, name: ui.name, avatar: ui.avatar }); }
   }
   else if (t.id === 'bot') send({ t: 'addBot' });

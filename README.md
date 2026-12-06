@@ -1,0 +1,47 @@
+# Gift Swap Showdown
+
+Live holiday gift swaps with playful bluffing: wrap a gift with a cheeky hint, unwrap or steal, and let a hidden joy score crown the real winner.
+
+**Play it:** https://gift-swap-showdown.netlify.app
+Built for [Netlify Unwrapped](https://www.netlify.com/unwrapped/), Track 1 (gifting and holiday games), using **Netlify Server**.
+
+![Lobby with two bots](docs/lobby.png)
+
+## How to play
+
+1. **Wrap.** Pick a gift from the catalog and write a hint. Lying is encouraged: nobody knows which parcel is yours.
+2. **Unwrap.** On your turn, open a mystery parcel. Everyone sees the gift and the hint.
+3. **Steal.** Or take an opened gift from someone. They get a turn right away. A gift is locked after 2 steals.
+4. **Joy.** Each gift hides a joy score from 0 to 10. When the last gift is open, the most joy wins.
+
+**Playing alone?** Press the gold **Play solo vs bots** button. Two bots (marked with a robot icon in the player list) join you. Bots fill empty seats in any room, 3 to 8 players total. Friends join with the 4-letter room code or the invite link.
+
+## How it uses Netlify Server
+
+Netlify Server runs a long-lived process, so game rooms can live in memory and talk over WebSockets.
+
+- `netlify/server/index.mjs` handles `/api/ws` with `upgradeWebSocket` from `@netlify/server`, plus `/api/health`.
+- `netlify/server/rooms.mjs` keeps rooms, players and reconnect keys in memory. Rooms expire when idle.
+- `netlify/server/game.mjs` is the pure game engine (phases, turns, steals, scoring, bot moves). It has no network code, so it is easy to test.
+- `public/` is a plain HTML, CSS and JS client. No framework, no build step.
+
+Every move goes to the server, which owns the state and broadcasts it to the room. Each gift's joy score (a base value plus a little luck) is never sent to clients until the game ends, so nobody can peek.
+
+No accounts, no database, no data kept after the game.
+
+## Run locally
+
+```bash
+npm install
+npx netlify dev          # http://localhost:8888
+npm test                 # engine tests, 500 simulated games
+node test/e2e.mjs ws://localhost:8888/api/ws   # end-to-end game over WebSocket
+```
+
+## AI use
+
+This app was built by an AI coding assistant working for Ahmed Alsharqwi. Ahmed chose the contest, tracks and theme, and reviews and approves what is submitted. The game has no AI features at runtime: the bots follow simple scripted rules.
+
+## License
+
+MIT

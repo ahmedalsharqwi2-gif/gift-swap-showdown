@@ -18,7 +18,7 @@ Built for [Netlify Unwrapped](https://www.netlify.com/unwrapped/), Track 1 (gift
 3. **Steal.** Or take an opened gift from someone. They get a turn right away. A gift is locked after 2 steals.
 4. **Joy.** Each gift hides a joy score from 0 to 10. When the last gift is open, the most joy wins.
 
-**Playing alone?** Press the gold **Play solo vs bots** button. Two bots (marked with a robot icon in the player list) join you. Bots fill empty seats in any room, 3 to 8 players total. Friends join with the 4-letter room code or the invite link.
+**Playing alone?** Press the gold **Play solo vs bots** button. Four bots (marked with a robot icon in the player list) join you. Bots fill empty seats in any room, 3 to 8 players total. Friends join with the 4-letter room code or the invite link.
 
 ## Extras
 

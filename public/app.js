@@ -156,7 +156,7 @@ ${done ? `<div class="panel"><div class="status">Wrapped. Waiting for the others
 <div class="panel"><label>Choose what is inside</label>
 <div class="picker">${CATALOG.map(([id, e, n]) => `<button class="pick" data-pick="${id}" aria-pressed="${ui.pick === id}"><span class="e">${e}</span>${n}</button>`).join('')}</div>
 <label for="hint">Hint for the others (they will read it before they unwrap)</label>
-<input id="hint" type="text" maxlength="48" value="${esc(ui.hint)}" placeholder="Tell the truth. Or bluff.">
+<input id="hint" type="text" maxlength="80" value="${esc(ui.hint)}" placeholder="Tell the truth. Or bluff."><small id="hc" class="hc">${(ui.hint || '').length}/80 characters</small>
 <div class="row" style="margin-top:14px"><button class="btn green" id="wrap" ${ui.pick ? '' : 'disabled'}>Wrap it</button></div></div>`}${reactBar()}`;
 }
 
@@ -266,3 +266,9 @@ setInterval(() => {
   const sec = Math.max(0, Math.round((state.turnEnds - Date.now()) / 1000));
   el.textContent = sec <= 20 ? `⏳ ${sec}s` : ''; el.classList.toggle('hot', sec <= 10);
 }, 500);
+
+document.addEventListener('input', (e) => {
+  if (e.target.id !== 'hint') return;
+  const n = e.target.value.length, c = document.getElementById('hc');
+  if (c) { c.textContent = `${n}/80 characters` + (n >= 80 ? ' (limit reached)' : ''); c.classList.toggle('full', n >= 76); }
+});

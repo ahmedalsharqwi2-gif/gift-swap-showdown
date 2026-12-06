@@ -108,3 +108,5 @@ footer{position:relative;z-index:2;text-align:center;color:#7f98aa;font-size:.8r
 .srv{display:inline-block;background:rgba(31,138,91,.25);color:#b8f0d3;border-radius:99px;padding:4px 12px;margin-bottom:8px;font-size:.78rem}
 
 .reveal{margin:12px 0}.reveal .hv{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:6px 0;border-bottom:1px dashed rgba(255,255,255,.15);font-size:.95rem}.reveal .hv:last-child{border:0}
+
+.hc{display:block;margin-top:6px;opacity:.75}.hc.full{color:#ffb4a8;opacity:1}

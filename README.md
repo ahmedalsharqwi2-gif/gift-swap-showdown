@@ -50,7 +50,7 @@ Every move goes to the server, which owns the state and broadcasts it to the roo
 
 **Bots are plain rules, not AI.** Solo mode adds 4 bots. Greedy Gus and Sneaky Sam steal the best opened gift, Nice Nora almost never steals, Chaos Cass flips a coin, Careful Cleo only steals big joy. They see only public information: the emoji and the hint, never the hidden joy. You cannot open your own parcel while others remain, so the bluff stays honest.
 
-**Idle players don't freeze the table.** A turn lasts 45 seconds. If you don't move, the server plays for you with the same rule the bots use (never your own parcel while another exists). The deadline is part of the very first state message of your turn and survives a reconnect.
+**Idle players don't freeze the table.** A turn lasts 45 seconds. Hints can be up to 80 characters, with a live counter. If you don't move, the server plays for you and says so in the log ("ran out of time, so the game auto-played their turn: opened ...") with the same rule the bots use (never your own parcel while another exists). The deadline is part of the very first state message of your turn and survives a reconnect.
 
 **If the room creator leaves** before the game starts, hosting passes to the next human. During a game, anyone who disconnects can rejoin with their saved key, and after the game any human player can press Play again, so a missing host never blocks the table. Idle rooms expire. Each gift's joy score (a base value plus a little luck) is never sent to clients until the game ends, so nobody can peek.
 

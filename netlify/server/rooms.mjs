@@ -48,8 +48,9 @@ function scheduleBot(room) {
         if (room.phase !== 'play' || room.current !== turnId || room.round !== round || room.turnKey !== key) return;
         const mv2 = G.autoMove(room, turnId);
         if (!mv2) return;
+        const gf = room.gifts.find((x) => x.id === mv2.gift);
         (mv2.t === 'steal' ? G.steal : G.unwrap)(room, turnId, mv2.gift);
-        room.log.push(`${who.name} dozed off, so the table moved on for them.`);
+        room.log.push(`⏰ ${who.name} ran out of time, so the game auto-played their turn: ${mv2.t === 'steal' ? 'stole' : 'opened'} ${gf ? gf.emoji + ' ' + gf.name : 'a gift'}.`);
         broadcast(room);
       } catch (e) { console.error('auto-move failed', e?.message); }
     }, Math.max(0, (room.turnEnds || Date.now() + TURN_MS) - Date.now())));

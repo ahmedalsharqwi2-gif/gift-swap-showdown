@@ -24,7 +24,7 @@ for (let run = 0; run < 12; run++) {
   const mine = st.gifts.find((g) => g.mine);
   if (othersBefore > 0 && st.phase === 'play' && mine && mine.opened === true && st.gifts.filter((g) => g.opened).length <= opened0 + 1) { console.log('FAIL auto-pick opened my own parcel'); fails++; }
   const log = st.log.join(' | ');
-  if (!/dozed off/.test(log) && st.phase !== 'done') { console.log('FAIL no auto-move logged'); fails++; }
+  if (!/ran out of time/.test(log) && st.phase !== 'done') { console.log('FAIL no auto-move logged'); fails++; }
 }
 if (fails) { console.log('timeout test FAILED', fails); process.exit(1); }
 console.log('timeout expiry ok: 12 idle games, turnEnds present in first broadcast, turn never stalled');

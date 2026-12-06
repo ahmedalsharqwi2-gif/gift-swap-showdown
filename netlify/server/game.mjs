@@ -117,7 +117,7 @@ export function wrap(room, pid, itemId, hint) {
   const joy = Math.max(0, Math.min(10, item.joy + rand(3) - 1));
   room.gifts.push({
     id: uid(), item: item.id, emoji: item.emoji, name: item.name, joy,
-    hint: clean(hint, 48) || 'No hint. Brave.', by: pid, owner: null, opened: false,
+    hint: clean(hint, 80) || 'No hint. Brave.', by: pid, owner: null, opened: false,
     steals: 0, stolenFrom: null,
   });
   p.wrapped = true;
